@@ -36,6 +36,12 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return; // Google Sites content is never touched
 
+  // config.json: always try the network first so URL changes apply immediately
+  if (url.pathname.endsWith('/config.json')) {
+    e.respondWith(fetch(req).catch(() => caches.match(req)));
+    return;
+  }
+
   // Page navigations: network first, fall back to cached shell, then offline page
   if (req.mode === 'navigate') {
     e.respondWith(

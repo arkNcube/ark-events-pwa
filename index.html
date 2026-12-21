@@ -25,14 +25,13 @@
 <meta name="msapplication-TileImage" content="icons/icon-192.png">
 
 <style>
-  :root{--brand:#ff710f;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--clip:72px}
+  :root{--brand:#ff710f;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;background:var(--brand);overflow:hidden;
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam",sans-serif}
-  #frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;
-    }
-  /* frame is taller than the screen: Google Sites' bottom-left (i) / Report abuse button falls off-screen */
-  #frame{top:var(--sat);height:calc(100% - var(--sat) + var(--clip))}
+  #stage{position:fixed;left:0;right:0;bottom:0;top:var(--sat);overflow:hidden;background:#fff}
+  /* iframe is shifted up so Google's "created by a Google Apps Script user" bar falls outside the visible area */
+  #frame{position:absolute;left:0;width:100%;top:calc(-1px * var(--banner,0));height:calc(100% + 1px * var(--banner,0));border:0;background:#fff}
 
   /* splash */
   #splash{position:fixed;inset:0;z-index:50;background:var(--brand);display:flex;flex-direction:column;
@@ -85,12 +84,14 @@
   <div class="spin" aria-hidden="true"></div>
 </div>
 
+<div id="stage">
 <iframe id="frame" title="ark events"
   allow="fullscreen; clipboard-write; geolocation; autoplay; encrypted-media; picture-in-picture"
   allowfullscreen
   referrerpolicy="no-referrer-when-downgrade"></iframe>
+</div>
 
-<a id="wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">
+<a id="wa" style="display:none" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
     <g transform="translate(5.2 5.2) scale(.57)"><path fill="#fff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></g>
@@ -113,28 +114,53 @@
 (function () {
   'use strict';
 
-  /* ====== CONFIG ====== */
-  var SITE_URL = 'https://sites.google.com/view/ark-eventz/ark-events';
+  /* ====== DEFAULT CONFIG (config.json on the server overrides these) ====== */
+  var CFG = {
+    mode: 'embed',   // 'embed' = open appUrl inside the app | 'redirect' = open siteUrl directly
+    appUrl: 'https://script.google.com/macros/s/AKfycbwi0iLzXFq3q7aF1_qu42vnN0rZhA7nWypqX4_eL7HcF-FH5Cucb2zQ68GXg7RpyRmAqw/exec',
+    siteUrl: 'https://sites.google.com/view/ark-eventz/ark-events',
+    bannerHeight: 40, // px hidden at top (Google Apps Script notice bar); 0 = hide nothing
+    whatsapp: { enabled: false, number: '919020502723', text: 'Hi, ark events', left: 6, bottom: 8 }
+  };
   var APP_NAME = 'ark events';
-  var WA_NUMBER = '919020502723';   // WhatsApp number (country code + number, no + or spaces)
-  var WA_TEXT   = 'Hi, ark events';  // pre-filled message
   var VERSION  = '1.01.0';
-  /* ==================== */
+  /* ======================================================================= */
 
   var $ = function (id) { return document.getElementById(id); };
   var frame = $('frame'), splash = $('splash'), menu = $('menu'), hint = $('hint');
   $('ver').textContent = VERSION;
-  $('m-open').href = SITE_URL;
-  $('wa').href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_TEXT);
 
-  /* ---- load the Google Site ---- */
   function load() {
     splash.classList.remove('hide');
-    frame.src = SITE_URL;
+    frame.src = CFG.appUrl;
   }
   frame.addEventListener('load', function () { setTimeout(function () { splash.classList.add('hide'); }, 300); });
   setTimeout(function () { splash.classList.add('hide'); }, 8000); // never block the screen
-  load();
+
+  function start() {
+    if (CFG.mode === 'redirect') { location.replace(CFG.siteUrl); return; }
+    document.documentElement.style.setProperty('--banner', Number(CFG.bannerHeight) || 0);
+    $('m-open').href = CFG.appUrl;
+    var w = CFG.whatsapp || {};
+    if (w.enabled) {
+      var wa = $('wa');
+      wa.href = 'https://wa.me/' + w.number + '?text=' + encodeURIComponent(w.text || '');
+      wa.style.setProperty('--wa-left', (w.left != null ? w.left : 6) + 'px');
+      wa.style.setProperty('--wa-bottom', (w.bottom != null ? w.bottom : 8) + 'px');
+      wa.style.display = 'flex';
+    }
+    load();
+  }
+
+  // read config.json (always fresh); fall back to the defaults above if it can't be read
+  fetch('config.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : {}; })
+    .catch(function () { return {}; })
+    .then(function (c) {
+      for (var k in c) { if (k !== 'whatsapp') CFG[k] = c[k]; }
+      if (c.whatsapp) { for (var j in c.whatsapp) CFG.whatsapp[j] = c.whatsapp[j]; }
+      start();
+    });
 
   /* ---- menu ---- */
   $('fab').addEventListener('click', function (e) { e.stopPropagation(); menu.classList.toggle('open'); });

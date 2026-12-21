@@ -24,3 +24,10 @@ Site: https://sites.google.com/view/ark-eventz/ark-events
 
 Version മാറ്റുമ്പോൾ: sw.js-ലെ VERSION, manifest-ലെ "version",
 index.html-ലെ VERSION എന്നിവ ഒരേ നമ്പർ ആക്കുക.
+
+config.json (URL / ക്രമീകരണങ്ങൾ മാറ്റാൻ)
+  appUrl        Apps Script web app URL (മാറിയാൽ ഇവിടെ മാത്രം മാറ്റുക)
+  mode          "embed" = ആപ്പിനുള്ളിൽ തുറക്കും | "redirect" = Google Site നേരിട്ട് തുറക്കും
+  bannerHeight  മുകളിലെ "created by a Google Apps Script user" ബാർ മറയ്ക്കാനുള്ള px (0 = മറയ്ക്കില്ല)
+  whatsapp      enabled: true ആക്കിയാൽ WhatsApp ബട്ടൺ കാണിക്കും
+Apps Script-ൽ doGet-ൽ .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL) വേണം.
