@@ -1,24 +1,33 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ark events - Offline</title>
+<title>ARK Events — Offline</title>
 <meta name="theme-color" content="#ff710f">
 <style>
-  html,body{height:100%;margin:0}
-  body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;
-       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#ff710f;color:#fff;text-align:center;padding:24px}
-  img{width:96px;height:96px;border-radius:22px}
-  h1{margin:0;font-size:22px}
-  p{margin:0;opacity:.95}
-  button{margin-top:8px;border:0;border-radius:12px;padding:12px 24px;font-size:16px;font-weight:600;background:#fff;color:#ff710f;cursor:pointer}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:#f8fafc;color:#172033}
+body{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px}
+main{width:100%;max-width:360px;background:#fff;border:1px solid #e2e8f0;border-radius:24px;padding:30px 24px;text-align:center;box-shadow:0 12px 40px #1720330c}
+img{width:74px;height:74px;border-radius:20px;margin-bottom:12px}
+h1{font-size:22px;letter-spacing:-.5px;margin:10px 0}p{font-size:14px;line-height:1.6;color:#64748b;margin:8px 0 20px}
+button{width:100%;min-height:45px;background:#e75e0b;color:#fff;border:0;border-radius:12px;font:inherit;font-weight:750;cursor:pointer}
+button:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}small{display:block;font-size:12px;color:#64748b;margin-top:14px}
 </style>
 </head>
 <body>
-  <img src="icons/icon-192.png" alt="ark events">
-  <h1>ഇന്റർനെറ്റ് കണക്ഷൻ ഇല്ല</h1>
-  <p>കണക്ഷൻ ശരിയായ ശേഷം വീണ്ടും ശ്രമിക്കുക.</p>
-  <button onclick="window.top.location.reload()">വീണ്ടും ശ്രമിക്കുക</button>
+<main>
+  <img src="icons/icon-192.png" alt="ARK Events">
+  <h1>You're offline</h1>
+  <p>Connect to Wi-Fi or mobile data to access your ARK Events workspace.</p>
+  <button type="button" id="retry">Try Again</button>
+  <small>Bookings, registration and account data require an internet connection.</small>
+</main>
+<script>
+document.getElementById('retry').addEventListener('click',function(){
+  if(window.top===window){location.replace('./index.html');return;}
+  try{window.top.location.reload();}catch(error){location.replace('./index.html');}
+});
+</script>
 </body>
 </html>

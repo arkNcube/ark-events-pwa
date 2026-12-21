@@ -1,5 +1,5 @@
-/* ARK Events PWA service worker | v1.02.0 */
-const CACHE = 'ark-events-pwa-shell-1.02.0';
+/* ARK Events PWA service worker | v1.03.0 */
+const CACHE = 'ark-events-pwa-shell-1.03.0';
 const LEGACY_CACHE = 'ark-events-1.01.0';
 const SCOPE = new URL(self.registration.scope);
 const SHELL = [
@@ -8,7 +8,7 @@ const SHELL = [
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'
 ];
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL.map(path => new Request(new URL(path, SCOPE).href, {cache:'reload'})))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys

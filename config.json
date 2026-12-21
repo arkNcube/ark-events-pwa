@@ -2,11 +2,10 @@
   "mode": "embed",
   "appUrl": "https://script.google.com/macros/s/AKfycbwi0iLzXFq3q7aF1_qu42vnN0rZhA7nWypqX4_eL7HcF-FH5Cucb2zQ68GXg7RpyRmAqw/exec",
   "siteUrl": "https://sites.google.com/view/ark-eventz/ark-events",
-  "bannerHeight": 0,
   "whatsapp": {
     "enabled": false,
     "number": "919020502723",
-    "text": "Hi, ark events",
+    "text": "Hi, ARK Events",
     "left": 6,
     "bottom": 8
   }

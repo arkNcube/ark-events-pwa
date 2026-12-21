@@ -1,298 +1,319 @@
 <!DOCTYPE html>
-<html lang="ml">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ark events</title>
-<meta name="description" content="ark events">
-<meta name="application-name" content="ark events">
+<title>ARK Events</title>
+<meta name="description" content="ARK Events — Event Management &amp; Staffing">
+<meta name="application-name" content="ARK Events">
 <meta name="theme-color" content="#ff710f">
 <meta name="color-scheme" content="light">
-
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ARK Events">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="msapplication-TileColor" content="#ff710f">
+<meta name="msapplication-TileImage" content="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-
-<!-- iPhone / iPad -->
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="ark events">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-
-<!-- Windows tiles -->
-<meta name="msapplication-TileColor" content="#ff710f">
-<meta name="msapplication-TileImage" content="icons/icon-192.png">
-
 <style>
-  :root{--brand:#ff710f;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:var(--brand);overflow:hidden;
-    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam",sans-serif}
-  #stage{position:fixed;left:0;right:0;bottom:0;top:var(--sat);overflow:hidden;background:#fff}
-  /* iframe is shifted up so Google's "created by a Google Apps Script user" bar falls outside the visible area */
-  #frame{position:absolute;left:0;width:100%;top:calc(-1px * var(--banner,0));height:calc(100% + 1px * var(--banner,0));border:0;background:#fff}
-
-  /* splash */
-  #splash{position:fixed;inset:0;z-index:50;background:var(--brand);display:flex;flex-direction:column;
-    align-items:center;justify-content:center;gap:18px;color:#fff;transition:opacity .4s}
-  #splash.hide{opacity:0;pointer-events:none}
-  #splash img{width:110px;height:110px;border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-  #splash h1{margin:0;font-size:22px;letter-spacing:.3px;text-transform:lowercase}
-  .spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:s 0.9s linear infinite}
-  @keyframes s{to{transform:rotate(360deg)}}
-
-  /* floating menu */
-  #fab{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:40;width:22px;height:56px;border-radius:12px 0 0 12px;border:0;background:rgba(255,113,15,.55);color:#fff;font-size:18px;line-height:1;cursor:pointer;padding:0}
-  #menu{position:fixed;right:30px;top:50%;transform:translateY(-50%);z-index:41;background:#fff;color:#222;border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.3);min-width:240px;overflow:hidden;display:none}
-  #menu.open{display:block}
-  #menu button,#menu a{display:block;width:100%;text-align:left;padding:14px 16px;border:0;background:none;font-size:15px;
-    color:#222;text-decoration:none;cursor:pointer;border-bottom:1px solid #eee}
-  #menu button:last-child{border-bottom:0}
-  #menu button:hover,#menu a:hover{background:#fff3ea}
-  #menu .adj{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #eee;font-size:14px}
-  #menu .adj span{flex:1}
-  #menu .adj button{width:38px;padding:6px 0;text-align:center;border:1px solid #ddd;border-radius:8px;margin-left:6px;font-size:18px;border-bottom:1px solid #ddd}
-  #menu .ver{padding:10px 16px;font-size:12px;color:#888}
-
-
-  /* WhatsApp button: sits exactly over Google Sites' bottom-left "i" (Report abuse) button */
-  #wa{position:fixed;z-index:45;left:var(--wa-left,6px);bottom:var(--wa-bottom,8px);width:64px;height:64px;border-radius:50%;
-    background:#25d366;border:4px solid #fff;display:flex;align-items:center;justify-content:center;
-    box-shadow:0 3px 10px rgba(0,0,0,.35);text-decoration:none;-webkit-tap-highlight-color:transparent}
-  #wa:active{transform:scale(.95)}
-  #wa svg{width:34px;height:34px;display:block}
-
-  /* install / iOS hint */
-  #hint{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--sab));z-index:60;background:#fff;color:#222;border-radius:16px;
-    padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none;font-size:14px;line-height:1.5}
-  #hint.show{display:block}
-  #hint{max-width:480px;margin:0 auto;padding:18px;border:1px solid #fed7aa;}
-  #hint .install-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
-  #hint .install-head img{width:46px;height:46px;border-radius:13px}
-  #hint .install-head strong{display:block;font-size:18px;color:#171c2c}
-  #hint .install-head small{color:#64748b}
-  #hint .install-body{color:#334155;font-size:14px;line-height:1.55}
-  #hint .row{flex-wrap:wrap}
-  #hint .row button{min-height:44px}
-  @media(prefers-reduced-motion:reduce){#splash{transition:none}.spin{animation:none}}
-  #hint b{color:var(--brand)}
-  #hint .row{display:flex;gap:10px;margin-top:10px;justify-content:flex-end}
-  #hint button{border:0;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
-  #hint .go{background:var(--brand);color:#fff}
-  #hint .no{background:#eee;color:#444}
-
-  noscript{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#222;z-index:99}
+:root{--brand:#ff710f;--ink:#172033;--muted:#64748b;--safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);--safe-right:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--brand);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #f59e0b;outline-offset:3px}
+#stage{position:fixed;inset:var(--safe-top) 0 var(--safe-bottom) 0;background:#fff;overflow:hidden}
+#frame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+#splash{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px;background:linear-gradient(145deg,#ff922e,#ff710f 65%,#e95a08);color:#fff;text-align:center;transition:opacity .25s ease}
+#splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+#splash img{width:108px;height:108px;border-radius:28px;box-shadow:0 15px 40px #9a341244}
+#splash h1{font-size:25px;letter-spacing:-.5px;margin:0}
+#splash p{font-size:13px;margin:-12px 0 0;color:#fff8ee}
+.spin{width:28px;height:28px;border:3px solid #ffffff55;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#fab{position:fixed;right:var(--safe-right);top:50%;transform:translateY(-50%);z-index:40;width:36px;height:58px;border:0;border-radius:15px 0 0 15px;background:#ed640c;color:#fff;box-shadow:0 5px 18px #9a341244;display:grid;place-items:center;font-size:29px;font-weight:800;line-height:1;padding:0;touch-action:manipulation}
+#fab:active{background:#d95208}
+#backdrop{position:fixed;inset:0;z-index:39;background:#11182738;backdrop-filter:blur(1px)}
+#menu{position:fixed;z-index:41;right:calc(44px + var(--safe-right));top:50%;transform:translateY(-50%);width:min(278px,calc(100vw - 58px - var(--safe-right)));max-height:calc(100dvh - 28px - var(--safe-top) - var(--safe-bottom));overflow:auto;background:#fff;border:1px solid #e8edf2;border-radius:18px;box-shadow:0 14px 45px #17203333;padding:7px}
+.menu-head{display:flex;align-items:center;gap:11px;padding:13px 10px 15px;margin-bottom:3px;border-bottom:1px solid #e9edf2}
+.menu-head img{width:39px;height:39px;border-radius:11px}
+.menu-head strong{display:block;font-size:16px;letter-spacing:-.2px}
+.menu-head small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.menu-item{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;padding:11px 10px;border:0;background:transparent;color:var(--ink);text-align:left;text-decoration:none;font:inherit;font-size:14px;font-weight:650;border-radius:11px;touch-action:manipulation}
+.menu-item:hover,.menu-item:focus-visible{background:#fff3e9}
+.menu-item.primary{background:#fff3e9;color:#ad480a;margin:3px 0;font-weight:800}
+.menu-symbol{display:grid;place-items:center;width:28px;height:28px;flex:none;background:#f1f5f9;border-radius:8px;font-size:18px;color:#475569}
+.primary .menu-symbol{background:#ffdfc2;color:#b64b0c}
+.menu-footer{border-top:1px solid #e9edf2;margin-top:7px;padding:11px 10px 6px;color:var(--muted);font-size:11px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.menu-footer .network{display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#16a34a;flex:none}
+.network.offline .dot{background:#f59e0b}
+#update-note{margin:4px 5px 0;padding:9px 10px;border:1px solid #fed7aa;background:#fff7ed;color:#9a3412;border-radius:9px;font-size:12px;line-height:1.45}
+#hint{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--safe-bottom));z-index:60;max-width:465px;margin:0 auto;padding:19px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;box-shadow:0 15px 42px #17203342;font-size:14px}
+.install-head{display:flex;gap:12px;align-items:center;margin-bottom:13px}
+.install-head img{width:51px;height:51px;border-radius:14px}
+.install-head h2{font-size:19px;letter-spacing:-.25px;margin:0 0 3px}
+.install-head p{font-size:12px;color:var(--muted);margin:0}
+#hint-copy{line-height:1.6;color:#475569;margin:0}
+#hint-copy strong{color:#172033}
+.hint-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:17px}
+.hint-actions button{min-height:44px;padding:10px 17px;border:0;border-radius:12px;font-size:14px;font-weight:750}
+#hint-dismiss{background:#f1f5f9;color:#334155}
+#hint-install{background:#e75e0b;color:#fff}
+#notice{position:fixed;z-index:37;top:calc(8px + var(--safe-top));left:12px;right:12px;max-width:460px;margin:auto;padding:10px 13px;border-radius:11px;background:#172033;color:#fff;box-shadow:0 6px 20px #0003;font-size:12px;text-align:center;line-height:1.4;pointer-events:none}
+#wa{position:fixed;z-index:38;left:var(--wa-left,12px);bottom:calc(var(--wa-bottom,12px) + var(--safe-bottom));width:52px;height:52px;border-radius:50%;background:#25d366;border:3px solid #fff;display:grid;place-items:center;box-shadow:0 4px 18px #17203344;text-decoration:none;color:#fff;font-weight:750;font-size:13px}
+#wa svg{width:29px;height:29px;display:block}
+noscript{position:fixed;inset:0;display:grid;place-items:center;padding:28px;text-align:center;background:#fff;color:#172033;z-index:99}
+@media(prefers-reduced-motion:reduce){#splash{transition:none}.spin{animation:none}}
 </style>
 </head>
 <body>
-
-<div id="splash">
-  <img src="icons/icon-192.png" alt="ark events">
-  <h1>ark events</h1>
+<div id="splash" role="status" aria-live="polite">
+  <img src="icons/icon-192.png" alt="">
+  <h1>ARK Events</h1>
+  <p>Connecting to your workspace</p>
   <div class="spin" aria-hidden="true"></div>
 </div>
-
 <div id="stage">
-<iframe id="frame" title="ark events"
-  allow="camera *; microphone *; geolocation *; fullscreen *; clipboard-read *; clipboard-write *; autoplay *; encrypted-media *; picture-in-picture *; display-capture *; web-share *"
-  allowfullscreen
-  referrerpolicy="no-referrer-when-downgrade"></iframe>
+  <iframe id="frame" title="ARK Events portal" allow="camera *; microphone *; geolocation *; fullscreen *; clipboard-read *; clipboard-write *; autoplay *; encrypted-media *; picture-in-picture *; display-capture *; web-share *" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 </div>
-
-<a id="wa" style="display:none" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">
+<a id="wa" hidden target="_blank" rel="noopener noreferrer" aria-label="Contact ARK Events on WhatsApp" title="WhatsApp">
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
     <g transform="translate(5.2 5.2) scale(.57)"><path fill="#fff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></g>
   </svg>
 </a>
-
-<button id="fab" aria-label="Menu" title="Menu">&#8942;</button>
-<div id="menu" role="menu">
-  <button id="m-install" style="display:none">&#128241; ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക</button>
-  <button id="m-reload">&#128260; Refresh</button>
-  <div class="adj"><span>മുകൾ ബാർ മറയ്ക്കൽ: <b id="b-val">0</b>px</span><button id="b-minus" aria-label="less">&minus;</button><button id="b-plus" aria-label="more">+</button></div>
-  <a id="m-open" target="_blank" rel="noopener">&#127760; Browser-ൽ തുറക്കുക</a>
-  <div class="ver">ark events &middot; v<span id="ver">1.02.0</span></div>
-</div>
-
-<div id="hint" role="dialog" aria-label="Install ARK Events"></div>
-
-<noscript>ഈ ആപ്പ് പ്രവർത്തിക്കാൻ JavaScript ആവശ്യമാണ്.</noscript>
-
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<div id="backdrop" hidden></div>
+<button type="button" id="fab" aria-label="Open ARK Events menu" aria-expanded="false" aria-controls="menu" title="App menu">⋮</button>
+<nav id="menu" aria-label="ARK Events app menu" hidden>
+  <div class="menu-head">
+    <img src="icons/icon-192.png" alt="">
+    <div><strong>ARK Events</strong><small>App menu</small></div>
+  </div>
+  <button type="button" id="m-install" class="menu-item primary" hidden><span class="menu-symbol" aria-hidden="true">↓</span>Install App</button>
+  <button type="button" id="m-reload" class="menu-item"><span class="menu-symbol" aria-hidden="true">↻</span>Refresh</button>
+  <a id="m-open" class="menu-item" target="_blank" rel="noopener noreferrer"><span class="menu-symbol" aria-hidden="true">↗</span>Open in Browser</a>
+  <p id="update-note" hidden>New app version ready. Refresh when you finish your current work.</p>
+  <div class="menu-footer">
+    <span id="network" class="network"><span class="dot" aria-hidden="true"></span><span id="network-text">Online</span></span>
+    <span>v<span id="ver">1.03.0</span></span>
+  </div>
+</nav>
+<section id="hint" role="dialog" aria-labelledby="hint-title" hidden>
+  <div class="install-head">
+    <img src="icons/icon-192.png" alt="">
+    <div><h2 id="hint-title">Install ARK Events</h2><p>Access your workspace from your home screen.</p></div>
+  </div>
+  <p id="hint-copy"></p>
+  <div class="hint-actions">
+    <button type="button" id="hint-dismiss">Later</button>
+    <button type="button" id="hint-install" hidden>Install App</button>
+  </div>
+</section>
+<noscript>JavaScript is required to open ARK Events. Enable JavaScript in your browser and refresh this page.</noscript>
 <script>
-(function () {
+(function(){
   'use strict';
-
-  /* ====== DEFAULT CONFIG (config.json on the server overrides these) ====== */
-  var CFG = {
-    mode: 'embed',   // 'embed' = open appUrl inside the app | 'redirect' = open siteUrl directly
-    appUrl: 'https://script.google.com/macros/s/AKfycbwi0iLzXFq3q7aF1_qu42vnN0rZhA7nWypqX4_eL7HcF-FH5Cucb2zQ68GXg7RpyRmAqw/exec',
-    siteUrl: 'https://sites.google.com/view/ark-eventz/ark-events',
-    bannerHeight: 0, // px hidden at top (Google Apps Script notice bar); 0 = hide nothing
-    whatsapp: { enabled: false, number: '919020502723', text: 'Hi, ark events', left: 6, bottom: 8 }
+  const VERSION = '1.03.0';
+  const DEFAULT_CONFIG = {
+    mode:'embed',
+    appUrl:'https://script.google.com/macros/s/AKfycbwi0iLzXFq3q7aF1_qu42vnN0rZhA7nWypqX4_eL7HcF-FH5Cucb2zQ68GXg7RpyRmAqw/exec',
+    siteUrl:'https://sites.google.com/view/ark-eventz/ark-events',
+    whatsapp:{enabled:false,number:'919020502723',text:'Hi, ARK Events',left:6,bottom:8}
   };
-  var APP_NAME = 'ark events';
-  var VERSION  = '1.02.0';
-  /* ======================================================================= */
-
-  var $ = function (id) { return document.getElementById(id); };
-  var frame = $('frame'), splash = $('splash'), menu = $('menu'), hint = $('hint');
+  let cfg = DEFAULT_CONFIG;
+  const $ = id => document.getElementById(id);
+  const frame = $('frame'), splash = $('splash'), menu = $('menu'), fab = $('fab'), hint = $('hint');
+  const backdrop = $('backdrop');
   $('ver').textContent = VERSION;
-
-  function load() {
-    splash.classList.remove('hide');
-    frame.src = navigator.onLine === false ? './offline.html' : CFG.appUrl;
-  }
-  frame.addEventListener('load', function () { setTimeout(function () { splash.classList.add('hide'); }, 300); });
-  setTimeout(function () { splash.classList.add('hide'); }, 8000); // never block the screen
-
-  // top-bar hiding: value saved per device so it can be tuned from the menu
-  function getBanner() {
-    try { var v = localStorage.getItem('ark_banner'); if (v !== null && v !== '') return Number(v) || 0; } catch (e) {}
-    return Number(CFG.bannerHeight) || 0;
-  }
-  function setBanner(n, save) {
-    n = Math.max(0, Math.min(120, n));
-    document.documentElement.style.setProperty('--banner', n);
-    $('b-val').textContent = n;
-    if (save) { try { localStorage.setItem('ark_banner', String(n)); } catch (e) {} }
-  }
-  $('b-plus').addEventListener('click', function () { setBanner(getBanner() + 4, true); });
-  $('b-minus').addEventListener('click', function () { setBanner(getBanner() - 4, true); });
-  menu.addEventListener('click', function (e) { e.stopPropagation(); });
-
-  function start() {
-    if (CFG.mode === 'redirect') { location.replace(CFG.siteUrl); return; }
-    setBanner(getBanner());
-    $('m-open').href = CFG.appUrl;
-    var w = CFG.whatsapp || {};
-    if (w.enabled) {
-      var wa = $('wa');
-      wa.href = 'https://wa.me/' + w.number + '?text=' + encodeURIComponent(w.text || '');
-      wa.style.setProperty('--wa-left', (w.left != null ? w.left : 6) + 'px');
-      wa.style.setProperty('--wa-bottom', (w.bottom != null ? w.bottom : 8) + 'px');
-      wa.style.display = 'flex';
-    }
-    load();
-  }
-
-  // read config.json (always fresh); fall back to the defaults above if it can't be read
-  fetch('config.json', { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.json() : {}; })
-    .catch(function () { return {}; })
-    .then(function (c) {
-      for (var k in c) { if (k !== 'whatsapp') CFG[k] = c[k]; }
-      if (c.whatsapp) { for (var j in c.whatsapp) CFG.whatsapp[j] = c.whatsapp[j]; }
-      start();
-    });
-
-  /* ---- menu ---- */
-  $('fab').addEventListener('click', function (e) { e.stopPropagation(); menu.classList.toggle('open'); });
-  document.addEventListener('click', function () { menu.classList.remove('open'); });
-  $('m-reload').addEventListener('click', function () { menu.classList.remove('open'); load(); });
-
-  /* ---- Universal install logic, browser capability driven ---- */
-  var standalone = window.matchMedia('(display-mode: standalone)').matches ||
-                   window.matchMedia('(display-mode: window-controls-overlay)').matches ||
-                   window.navigator.standalone === true;
-  var installRequested = new URLSearchParams(location.search).get('install') === '1';
-  var deferred = null, hintVisible = false, installing = false;
-  var autoTimer = null;
-  if (standalone) $('fab').style.opacity = '.35';
-  else $('m-install').style.display = 'block';
-
-  function dismissedRecently() {
+  let initialized = false, startedLoad = false, startupOffline = false, splashTimer = null, noticeTimer = null;
+  let deferred = null, installing = false, autoTimer = null;
+  let standalone = window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: window-controls-overlay)').matches || navigator.standalone === true;
+  const installRequested = new URLSearchParams(location.search).get('install') === '1';
+  function online(){return navigator.onLine !== false;}
+  function httpsUrl(value, fallback){
     try {
-      var t = Number(localStorage.getItem('ark_hint_dismissed') || 0);
-      return t && Date.now() - t < 7 * 24 * 3600 * 1000;
-    } catch (e) { return false; }
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : fallback;
+    } catch(error){return fallback;}
   }
-
-  function hideHint() {
-    hint.classList.remove('show'); hintVisible = false;
-  }
-
-  function showInstallGuide() {
-    if (standalone || installing) return;
-    hintVisible = true;
-    var content = deferred
-      ? '<b>Install</b> അമർത്തി ബ്രൗസറിന്റെ ഇൻസ്റ്റാൾ സ്ഥിരീകരണം പൂർത്തിയാക്കുക.'
-      : 'ബ്രൗസറിന്റെ <b>Menu / Share</b> തുറന്ന് <b>Install app</b>, <b>Add to Home Screen</b> അല്ലെങ്കിൽ <b>Add to Dock</b> തിരഞ്ഞെടുക്കുക. ഓപ്ഷൻ ലഭ്യമല്ലെങ്കിൽ സാധാരണ ബ്രൗസറിൽ ഈ പേജ് തുറക്കുക.';
-    hint.innerHTML = '<div class="install-head"><img src="icons/icon-192.png" alt=""><div><strong>Install ARK Events</strong><small>Home screen or desktop</small></div></div>' +
-      '<div class="install-body">' + content + '</div>' +
-      '<div class="row"><button class="no" id="h-no">പിന്നീട്</button>' +
-      (deferred ? '<button class="go" id="h-go">Install app</button>' : '') + '</div>';
-    hint.classList.add('show');
-    $('h-no').onclick = function () {
-      if (autoTimer) clearTimeout(autoTimer);
-      autoTimer = null;
-      hideHint();
-      try { localStorage.setItem('ark_hint_dismissed', String(Date.now())); } catch(e) {}
+  function parseConfig(raw){
+    const c = raw && typeof raw === 'object' ? raw : {};
+    const w = c.whatsapp && typeof c.whatsapp === 'object' ? c.whatsapp : {};
+    const number = String(w.number || DEFAULT_CONFIG.whatsapp.number).replace(/\D/g,'');
+    const bounded = v => Math.max(8,Math.min(32,Number(v)||12));
+    return {
+      mode:c.mode === 'redirect' ? 'redirect' : 'embed',
+      appUrl:httpsUrl(c.appUrl,DEFAULT_CONFIG.appUrl),
+      siteUrl:httpsUrl(c.siteUrl,DEFAULT_CONFIG.siteUrl),
+      whatsapp:{enabled:w.enabled === true && /^\d{7,15}$/.test(number),number,
+        text:typeof w.text === 'string' ? w.text : DEFAULT_CONFIG.whatsapp.text,
+        left:bounded(w.left),bottom:bounded(w.bottom)}
     };
-    if (deferred) $('h-go').onclick = doInstall;
   }
-
-  async function doInstall() {
-    if (installing || standalone) return;
-    if (!deferred) { showInstallGuide(); return; }
-    if (autoTimer) clearTimeout(autoTimer);
-    autoTimer = null;
-    var promptEvent = deferred;
-    deferred = null;
-    installing = true;
+  async function getConfig(){
+    let controller, timer;
     try {
-      await promptEvent.prompt();
-      var choice = await promptEvent.userChoice;
-      installing = false;
-      if (choice && choice.outcome === 'accepted') {
-        hideHint(); // actual appinstalled event, if emitted, changes installed state
-      } else {
-        showInstallGuide();
-      }
-    } catch(e) {
-      installing = false;
-      showInstallGuide();
+      controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const options = {cache:'no-store'};
+      if(controller) options.signal=controller.signal;
+      const response = await Promise.race([
+        fetch('config.json',options),
+        new Promise((_,reject)=>{timer=setTimeout(()=>{if(controller)controller.abort();reject(new Error('Configuration timeout'));},5000);})
+      ]);
+      return response.ok ? parseConfig(await response.json()) : parseConfig({});
+    } catch(error){return parseConfig({});}
+    finally{clearTimeout(timer);}
+  }
+  function showNotice(message,persistent){
+    clearTimeout(noticeTimer);
+    $('notice').textContent=message;
+    $('notice').hidden=false;
+    if(!persistent) noticeTimer=setTimeout(()=>{$('notice').hidden=true;},3500);
+  }
+  function setNetwork(){
+    const isOnline=online();
+    $('network').classList.toggle('offline',!isOnline);
+    $('network-text').textContent=isOnline?'Online':'Offline';
+  }
+  function hideSplash(){
+    clearTimeout(splashTimer);
+    splash.classList.add('hide');
+  }
+  function loadPortal(){
+    startedLoad=true;
+    clearTimeout(splashTimer);
+    splash.classList.remove('hide');
+    startupOffline=!online();
+    frame.src=startupOffline?'./offline.html':cfg.appUrl;
+    splashTimer=setTimeout(()=>{
+      hideSplash();
+      if(online()&&!startupOffline) showNotice('Taking longer than expected? Open the side menu to refresh or open in browser.',false);
+    },10000);
+  }
+  frame.addEventListener('load',()=>{if(startedLoad)hideSplash();});
+  function setMenu(open,restoreFocus){
+    menu.hidden=!open;
+    backdrop.hidden=!open;
+    fab.setAttribute('aria-expanded',String(open));
+    fab.setAttribute('aria-label',open?'Close ARK Events menu':'Open ARK Events menu');
+    if(open){
+      if(!hint.hidden) hideHint();
+      const first=standalone?$('m-reload'):$('m-install');
+      if(first && !first.hidden) first.focus();
+    }else if(restoreFocus)fab.focus();
+  }
+  fab.addEventListener('click',()=>setMenu(menu.hidden,true));
+  backdrop.addEventListener('click',()=>setMenu(false,true));
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){
+      if(!hint.hidden){hideHint();fab.focus();}
+      else if(!menu.hidden)setMenu(false,true);
     }
+  });
+  $('m-open').addEventListener('click',()=>setMenu(false,false));
+  $('m-reload').addEventListener('click',()=>{
+    setMenu(false,true);
+    // Refresh both the wrapper and the portal, so released updates can load.
+    if(online() || !initialized) location.reload();
+    else loadPortal();
+  });
+  function canShowInstall(){return !standalone;}
+  function syncInstallButton(){$('m-install').hidden=!canShowInstall();}
+  function dismissedRecently(){
+    try{const t=Number(localStorage.getItem('ark_hint_dismissed')||0);return t>0&&Date.now()-t<7*86400000;}catch(error){return false;}
   }
-
-  window.addEventListener('beforeinstallprompt', function(e) {
-    e.preventDefault();
-    deferred = e;
-    $('m-install').style.display = standalone ? 'none' : 'block';
-    if (hintVisible || (!standalone && !dismissedRecently())) showInstallGuide();
+  function stopAuto(){if(autoTimer!==null){clearTimeout(autoTimer);autoTimer=null;}}
+  function hideHint(){hint.hidden=true;}
+  function showGuide(){
+    if(!canShowInstall()||installing)return;
+    if(!menu.hidden)setMenu(false,false);
+    $('hint-copy').textContent=deferred
+      ?'Select Install App and confirm the installation in your browser.'
+      :'Open your browser’s menu or Share menu and choose Install App, Add to Home Screen, or Add to Dock. If it is not available, open this page in a browser that supports app installation.';
+    $('hint-install').hidden=!deferred;
+    hint.hidden=false;
+  }
+  $('hint-dismiss').addEventListener('click',()=>{
+    stopAuto();hideHint();
+    try{localStorage.setItem('ark_hint_dismissed',String(Date.now()));}catch(error){}
+    fab.focus();
   });
-  $('m-install').addEventListener('click', function() {
-    menu.classList.remove('open');
-    showInstallGuide();
-  });
-  window.addEventListener('appinstalled', function() {
-    standalone = true;
-    deferred = null;
-    installing = false;
-    if (autoTimer) clearTimeout(autoTimer);
+  async function doInstall(){
+    if(!canShowInstall()||installing)return;
+    stopAuto();
+    if(!deferred){showGuide();return;}
+    const promptEvent=deferred;deferred=null;installing=true;
     hideHint();
-    $('m-install').style.display = 'none';
-  });
-  // A direct install link bypasses the old dismissal timer.
-  // The user still has to confirm installation; no silent installation.
-  if (!standalone && (installRequested || !dismissedRecently())) {
-    autoTimer = setTimeout(showInstallGuide, installRequested ? 350 : 3500);
+    try{
+      await promptEvent.prompt();
+      const choice=await promptEvent.userChoice;
+      if(!choice||choice.outcome!=='accepted')showNotice('Installation cancelled. You can try again from the side menu.',false);
+    }catch(error){installing=false;showGuide();return;}
+    finally{installing=false;}
   }
-
-  /* ---- service worker ---- */
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', function () {
-      navigator.serviceWorker.register('sw.js').then(function (reg) {
-        reg.addEventListener('updatefound', function () {
-          var w = reg.installing;
-          if (!w) return;
-          w.addEventListener('statechange', function () {
-            if (w.state === 'installed' && navigator.serviceWorker.controller) w.postMessage('SKIP_WAITING');
-          });
-        });
-      }).catch(function () {});
-    });
+  $('hint-install').addEventListener('click',doInstall);
+  $('m-install').addEventListener('click',()=>{setMenu(false,false);doInstall();});
+  window.addEventListener('beforeinstallprompt',event=>{
+    if(standalone)return;
+    event.preventDefault();deferred=event;syncInstallButton();
+    if(!hint.hidden) showGuide();
+  });
+  window.addEventListener('appinstalled',()=>{
+    standalone=true;deferred=null;installing=false;stopAuto();hideHint();syncInstallButton();
+    showNotice('ARK Events has been installed.',false);
+  });
+  syncInstallButton();
+  setNetwork();
+  window.addEventListener('offline',()=>{
+    setNetwork();
+    showNotice('You are offline. Reconnect before submitting or saving changes.',true);
+    // Preserve the current portal/form rather than replacing it mid-session.
+  });
+  window.addEventListener('online',()=>{
+    setNetwork();
+    showNotice('Connection restored.',false);
+    if(initialized&&startupOffline)loadPortal();
+  });
+  (async function start(){
+    cfg=await getConfig();
+    initialized=true;
+    if(cfg.mode==='redirect'&&online()){location.replace(cfg.siteUrl);return;}
+    $('m-open').href=cfg.appUrl;
+    if(cfg.whatsapp.enabled){
+      const wa=$('wa'),w=cfg.whatsapp;
+      wa.href='https://wa.me/'+w.number+'?text='+encodeURIComponent(w.text);
+      wa.style.setProperty('--wa-left',w.left+'px');
+      wa.style.setProperty('--wa-bottom',w.bottom+'px');
+      wa.hidden=false;
+    }
+    loadPortal();
+    if(!online())showNotice('You are offline. Connect to the internet to access your workspace.',true);
+    if(!standalone&&(installRequested||!dismissedRecently())){
+      autoTimer=setTimeout(()=>{autoTimer=null;if(menu.hidden&&online())showGuide();},installRequested?700:4000);
+    }
+  })();
+  if('serviceWorker' in navigator){
+    (function registerWorker(){
+      let alreadyControlled=!!navigator.serviceWorker.controller;
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{
+        if(alreadyControlled){
+          $('update-note').hidden=false;
+          showNotice('App update ready. Refresh from the side menu when convenient.',false);
+        }
+        alreadyControlled=true;
+      });
+      navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+        // Do not automatically reload and interrupt a booking or registration.
+        if(reg.waiting){$('update-note').hidden=false;}
+      }).catch(()=>{ /* Browser mode remains available even if SW registration is blocked. */ });
+    })();
   }
 })();
 </script>

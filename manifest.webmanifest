@@ -1,8 +1,8 @@
 {
-  "name": "ark events",
-  "short_name": "ark events",
-  "description": "ark events",
-  "version": "1.02.0",
+  "name": "ARK Events",
+  "short_name": "ARK Events",
+  "description": "ARK Events — event management and staffing portal",
+  "version": "1.03.0",
   "id": "/?app=ark-events",
   "start_url": "./index.html?source=pwa",
   "scope": "./",
@@ -15,7 +15,7 @@
   "orientation": "any",
   "background_color": "#ff710f",
   "theme_color": "#ff710f",
-  "lang": "ml",
+  "lang": "en",
   "dir": "ltr",
   "categories": [
     "lifestyle",
