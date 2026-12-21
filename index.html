@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ark events</title>
+<meta name="description" content="ark events">
+<meta name="application-name" content="ark events">
+<meta name="theme-color" content="#ff710f">
+<meta name="color-scheme" content="light">
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+
+<!-- iPhone / iPad -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ark events">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+<!-- Windows tiles -->
+<meta name="msapplication-TileColor" content="#ff710f">
+<meta name="msapplication-TileImage" content="icons/icon-192.png">
+
+<style>
+  :root{--brand:#ff710f;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--clip:72px}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--brand);overflow:hidden;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Malayalam",sans-serif}
+  #frame{position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff;
+    }
+  /* frame is taller than the screen: Google Sites' bottom-left (i) / Report abuse button falls off-screen */
+  #frame{top:var(--sat);height:calc(100% - var(--sat) + var(--clip))}
+
+  /* splash */
+  #splash{position:fixed;inset:0;z-index:50;background:var(--brand);display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:18px;color:#fff;transition:opacity .4s}
+  #splash.hide{opacity:0;pointer-events:none}
+  #splash img{width:110px;height:110px;border-radius:26px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  #splash h1{margin:0;font-size:22px;letter-spacing:.3px;text-transform:lowercase}
+  .spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:s 0.9s linear infinite}
+  @keyframes s{to{transform:rotate(360deg)}}
+
+  /* floating menu */
+  #fab{position:fixed;right:12px;bottom:calc(12px + var(--sab));z-index:40;width:40px;height:40px;border-radius:50%;
+    border:0;background:rgba(255,113,15,.92);color:#fff;font-size:20px;line-height:1;cursor:pointer;
+    box-shadow:0 2px 8px rgba(0,0,0,.3);opacity:.85}
+  #menu{position:fixed;right:12px;bottom:calc(60px + var(--sab));z-index:41;background:#fff;color:#222;border-radius:14px;
+    box-shadow:0 8px 30px rgba(0,0,0,.3);min-width:220px;overflow:hidden;display:none}
+  #menu.open{display:block}
+  #menu button,#menu a{display:block;width:100%;text-align:left;padding:14px 16px;border:0;background:none;font-size:15px;
+    color:#222;text-decoration:none;cursor:pointer;border-bottom:1px solid #eee}
+  #menu button:last-child{border-bottom:0}
+  #menu button:hover,#menu a:hover{background:#fff3ea}
+  #menu .ver{padding:10px 16px;font-size:12px;color:#888}
+
+
+  /* WhatsApp button: sits exactly over Google Sites' bottom-left "i" (Report abuse) button */
+  #wa{position:fixed;z-index:45;left:var(--wa-left,6px);bottom:var(--wa-bottom,8px);width:64px;height:64px;border-radius:50%;
+    background:#25d366;border:4px solid #fff;display:flex;align-items:center;justify-content:center;
+    box-shadow:0 3px 10px rgba(0,0,0,.35);text-decoration:none;-webkit-tap-highlight-color:transparent}
+  #wa:active{transform:scale(.95)}
+  #wa svg{width:34px;height:34px;display:block}
+
+  /* install / iOS hint */
+  #hint{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--sab));z-index:60;background:#fff;color:#222;border-radius:16px;
+    padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none;font-size:14px;line-height:1.5}
+  #hint.show{display:block}
+  #hint b{color:var(--brand)}
+  #hint .row{display:flex;gap:10px;margin-top:10px;justify-content:flex-end}
+  #hint button{border:0;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
+  #hint .go{background:var(--brand);color:#fff}
+  #hint .no{background:#eee;color:#444}
+
+  noscript{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#fff;color:#222;z-index:99}
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <img src="icons/icon-192.png" alt="ark events">
+  <h1>ark events</h1>
+  <div class="spin" aria-hidden="true"></div>
+</div>
+
+<iframe id="frame" title="ark events"
+  allow="fullscreen; clipboard-write; geolocation; autoplay; encrypted-media; picture-in-picture"
+  allowfullscreen
+  referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+<a id="wa" href="#" target="_blank" rel="noopener" aria-label="WhatsApp" title="WhatsApp">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/>
+    <g transform="translate(5.2 5.2) scale(.57)"><path fill="#fff" d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></g>
+  </svg>
+</a>
+
+<button id="fab" aria-label="Menu" title="Menu">&#8942;</button>
+<div id="menu" role="menu">
+  <button id="m-install" style="display:none">&#128241; ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക</button>
+  <button id="m-reload">&#128260; Refresh</button>
+  <a id="m-open" target="_blank" rel="noopener">&#127760; Browser-ൽ തുറക്കുക</a>
+  <div class="ver">ark events &middot; v<span id="ver">1.01.0</span></div>
+</div>
+
+<div id="hint"></div>
+
+<noscript>ഈ ആപ്പ് പ്രവർത്തിക്കാൻ JavaScript ആവശ്യമാണ്.</noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ====== CONFIG ====== */
+  var SITE_URL = 'https://sites.google.com/view/ark-eventz/ark-events';
+  var APP_NAME = 'ark events';
+  var WA_NUMBER = '919020502723';   // WhatsApp number (country code + number, no + or spaces)
+  var WA_TEXT   = 'Hi, ark events';  // pre-filled message
+  var VERSION  = '1.01.0';
+  /* ==================== */
+
+  var $ = function (id) { return document.getElementById(id); };
+  var frame = $('frame'), splash = $('splash'), menu = $('menu'), hint = $('hint');
+  $('ver').textContent = VERSION;
+  $('m-open').href = SITE_URL;
+  $('wa').href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(WA_TEXT);
+
+  /* ---- load the Google Site ---- */
+  function load() {
+    splash.classList.remove('hide');
+    frame.src = SITE_URL;
+  }
+  frame.addEventListener('load', function () { setTimeout(function () { splash.classList.add('hide'); }, 300); });
+  setTimeout(function () { splash.classList.add('hide'); }, 8000); // never block the screen
+  load();
+
+  /* ---- menu ---- */
+  $('fab').addEventListener('click', function (e) { e.stopPropagation(); menu.classList.toggle('open'); });
+  document.addEventListener('click', function () { menu.classList.remove('open'); });
+  $('m-reload').addEventListener('click', function () { menu.classList.remove('open'); load(); });
+
+  /* ---- install logic ---- */
+  var standalone = window.matchMedia('(display-mode: standalone)').matches ||
+                   window.matchMedia('(display-mode: window-controls-overlay)').matches ||
+                   window.navigator.standalone === true;
+  var ua = navigator.userAgent || '';
+  var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var deferred = null;
+
+  if (standalone) {
+    $('fab').style.opacity = '.35';
+  }
+
+  function showHint(html, withInstall) {
+    hint.innerHTML = html +
+      '<div class="row"><button class="no" id="h-no">പിന്നീട്</button>' +
+      (withInstall ? '<button class="go" id="h-go">Install</button>' : '') + '</div>';
+    hint.classList.add('show');
+    $('h-no').onclick = function () {
+      hint.classList.remove('show');
+      try { localStorage.setItem('ark_hint_dismissed', String(Date.now())); } catch (e) {}
+    };
+    if (withInstall) $('h-go').onclick = doInstall;
+  }
+
+  function dismissedRecently() {
+    try {
+      var t = Number(localStorage.getItem('ark_hint_dismissed') || 0);
+      return t && (Date.now() - t) < 7 * 24 * 3600 * 1000;
+    } catch (e) { return false; }
+  }
+
+  function doInstall() {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () {
+      deferred = null; hint.classList.remove('show'); $('m-install').style.display = 'none';
+    });
+  }
+
+  // Android (Chrome/Edge/Samsung) + Windows (Chrome/Edge) + macOS
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    $('m-install').style.display = 'block';
+    if (!standalone && !dismissedRecently()) {
+      showHint('<b>' + APP_NAME + '</b> ഒരു ആപ്പ് ആയി ഇൻസ്റ്റാൾ ചെയ്യാം. ഹോം സ്ക്രീനിൽ / ഡെസ്ക്ടോപ്പിൽ ഐക്കൺ വരും.', true);
+    }
+  });
+  $('m-install').addEventListener('click', function () { menu.classList.remove('open'); doInstall(); });
+
+  window.addEventListener('appinstalled', function () {
+    deferred = null; hint.classList.remove('show'); $('m-install').style.display = 'none';
+  });
+
+  // iPhone / iPad (Safari has no install prompt)
+  if (isIOS && !standalone) {
+    $('m-install').style.display = 'block';
+    $('m-install').addEventListener('click', function () {
+      menu.classList.remove('open');
+      showHint('iPhone-ൽ ഇൻസ്റ്റാൾ ചെയ്യാൻ Safari-യിൽ താഴെയുള്ള <b>Share</b> (&#11014;&#65039;) ബട്ടൺ അമർത്തി <b>"Add to Home Screen"</b> തിരഞ്ഞെടുക്കുക.', false);
+    });
+    if (!dismissedRecently()) {
+      setTimeout(function () {
+        showHint('<b>' + APP_NAME + '</b> ഇൻസ്റ്റാൾ ചെയ്യാൻ Safari-യിൽ <b>Share</b> (&#11014;&#65039;) ബട്ടൺ അമർത്തി <b>"Add to Home Screen"</b> തിരഞ്ഞെടുക്കുക.', false);
+      }, 3500);
+    }
+  }
+
+  /* ---- service worker ---- */
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').then(function (reg) {
+        reg.addEventListener('updatefound', function () {
+          var w = reg.installing;
+          if (!w) return;
+          w.addEventListener('statechange', function () {
+            if (w.state === 'installed' && navigator.serviceWorker.controller) w.postMessage('SKIP_WAITING');
+          });
+        });
+      }).catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
