@@ -67,6 +67,15 @@
   #hint{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--sab));z-index:60;background:#fff;color:#222;border-radius:16px;
     padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);display:none;font-size:14px;line-height:1.5}
   #hint.show{display:block}
+  #hint{max-width:480px;margin:0 auto;padding:18px;border:1px solid #fed7aa;}
+  #hint .install-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  #hint .install-head img{width:46px;height:46px;border-radius:13px}
+  #hint .install-head strong{display:block;font-size:18px;color:#171c2c}
+  #hint .install-head small{color:#64748b}
+  #hint .install-body{color:#334155;font-size:14px;line-height:1.55}
+  #hint .row{flex-wrap:wrap}
+  #hint .row button{min-height:44px}
+  @media(prefers-reduced-motion:reduce){#splash{transition:none}.spin{animation:none}}
   #hint b{color:var(--brand)}
   #hint .row{display:flex;gap:10px;margin-top:10px;justify-content:flex-end}
   #hint button{border:0;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:600;cursor:pointer}
@@ -104,10 +113,10 @@
   <button id="m-reload">&#128260; Refresh</button>
   <div class="adj"><span>മുകൾ ബാർ മറയ്ക്കൽ: <b id="b-val">0</b>px</span><button id="b-minus" aria-label="less">&minus;</button><button id="b-plus" aria-label="more">+</button></div>
   <a id="m-open" target="_blank" rel="noopener">&#127760; Browser-ൽ തുറക്കുക</a>
-  <div class="ver">ark events &middot; v<span id="ver">1.01.0</span></div>
+  <div class="ver">ark events &middot; v<span id="ver">1.02.0</span></div>
 </div>
 
-<div id="hint"></div>
+<div id="hint" role="dialog" aria-label="Install ARK Events"></div>
 
 <noscript>ഈ ആപ്പ് പ്രവർത്തിക്കാൻ JavaScript ആവശ്യമാണ്.</noscript>
 
@@ -124,7 +133,7 @@
     whatsapp: { enabled: false, number: '919020502723', text: 'Hi, ark events', left: 6, bottom: 8 }
   };
   var APP_NAME = 'ark events';
-  var VERSION  = '1.01.0';
+  var VERSION  = '1.02.0';
   /* ======================================================================= */
 
   var $ = function (id) { return document.getElementById(id); };
@@ -133,7 +142,7 @@
 
   function load() {
     splash.classList.remove('hide');
-    frame.src = CFG.appUrl;
+    frame.src = navigator.onLine === false ? './offline.html' : CFG.appUrl;
   }
   frame.addEventListener('load', function () { setTimeout(function () { splash.classList.add('hide'); }, 300); });
   setTimeout(function () { splash.classList.add('hide'); }, 8000); // never block the screen
@@ -169,7 +178,7 @@
   }
 
   // read config.json (always fresh); fall back to the defaults above if it can't be read
-  fetch('config.json?t=' + Date.now(), { cache: 'no-store' })
+  fetch('config.json', { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : {}; })
     .catch(function () { return {}; })
     .then(function (c) {
@@ -183,72 +192,92 @@
   document.addEventListener('click', function () { menu.classList.remove('open'); });
   $('m-reload').addEventListener('click', function () { menu.classList.remove('open'); load(); });
 
-  /* ---- install logic ---- */
+  /* ---- Universal install logic, browser capability driven ---- */
   var standalone = window.matchMedia('(display-mode: standalone)').matches ||
                    window.matchMedia('(display-mode: window-controls-overlay)').matches ||
                    window.navigator.standalone === true;
-  var ua = navigator.userAgent || '';
-  var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var deferred = null;
-
-  if (standalone) {
-    $('fab').style.opacity = '.35';
-  }
-
-  function showHint(html, withInstall) {
-    hint.innerHTML = html +
-      '<div class="row"><button class="no" id="h-no">പിന്നീട്</button>' +
-      (withInstall ? '<button class="go" id="h-go">Install</button>' : '') + '</div>';
-    hint.classList.add('show');
-    $('h-no').onclick = function () {
-      hint.classList.remove('show');
-      try { localStorage.setItem('ark_hint_dismissed', String(Date.now())); } catch (e) {}
-    };
-    if (withInstall) $('h-go').onclick = doInstall;
-  }
+  var installRequested = new URLSearchParams(location.search).get('install') === '1';
+  var deferred = null, hintVisible = false, installing = false;
+  var autoTimer = null;
+  if (standalone) $('fab').style.opacity = '.35';
+  else $('m-install').style.display = 'block';
 
   function dismissedRecently() {
     try {
       var t = Number(localStorage.getItem('ark_hint_dismissed') || 0);
-      return t && (Date.now() - t) < 7 * 24 * 3600 * 1000;
+      return t && Date.now() - t < 7 * 24 * 3600 * 1000;
     } catch (e) { return false; }
   }
 
-  function doInstall() {
-    if (!deferred) return;
-    deferred.prompt();
-    deferred.userChoice.then(function () {
-      deferred = null; hint.classList.remove('show'); $('m-install').style.display = 'none';
-    });
+  function hideHint() {
+    hint.classList.remove('show'); hintVisible = false;
   }
 
-  // Android (Chrome/Edge/Samsung) + Windows (Chrome/Edge) + macOS
-  window.addEventListener('beforeinstallprompt', function (e) {
+  function showInstallGuide() {
+    if (standalone || installing) return;
+    hintVisible = true;
+    var content = deferred
+      ? '<b>Install</b> അമർത്തി ബ്രൗസറിന്റെ ഇൻസ്റ്റാൾ സ്ഥിരീകരണം പൂർത്തിയാക്കുക.'
+      : 'ബ്രൗസറിന്റെ <b>Menu / Share</b> തുറന്ന് <b>Install app</b>, <b>Add to Home Screen</b> അല്ലെങ്കിൽ <b>Add to Dock</b> തിരഞ്ഞെടുക്കുക. ഓപ്ഷൻ ലഭ്യമല്ലെങ്കിൽ സാധാരണ ബ്രൗസറിൽ ഈ പേജ് തുറക്കുക.';
+    hint.innerHTML = '<div class="install-head"><img src="icons/icon-192.png" alt=""><div><strong>Install ARK Events</strong><small>Home screen or desktop</small></div></div>' +
+      '<div class="install-body">' + content + '</div>' +
+      '<div class="row"><button class="no" id="h-no">പിന്നീട്</button>' +
+      (deferred ? '<button class="go" id="h-go">Install app</button>' : '') + '</div>';
+    hint.classList.add('show');
+    $('h-no').onclick = function () {
+      if (autoTimer) clearTimeout(autoTimer);
+      autoTimer = null;
+      hideHint();
+      try { localStorage.setItem('ark_hint_dismissed', String(Date.now())); } catch(e) {}
+    };
+    if (deferred) $('h-go').onclick = doInstall;
+  }
+
+  async function doInstall() {
+    if (installing || standalone) return;
+    if (!deferred) { showInstallGuide(); return; }
+    if (autoTimer) clearTimeout(autoTimer);
+    autoTimer = null;
+    var promptEvent = deferred;
+    deferred = null;
+    installing = true;
+    try {
+      await promptEvent.prompt();
+      var choice = await promptEvent.userChoice;
+      installing = false;
+      if (choice && choice.outcome === 'accepted') {
+        hideHint(); // actual appinstalled event, if emitted, changes installed state
+      } else {
+        showInstallGuide();
+      }
+    } catch(e) {
+      installing = false;
+      showInstallGuide();
+    }
+  }
+
+  window.addEventListener('beforeinstallprompt', function(e) {
     e.preventDefault();
     deferred = e;
-    $('m-install').style.display = 'block';
-    if (!standalone && !dismissedRecently()) {
-      showHint('<b>' + APP_NAME + '</b> ഒരു ആപ്പ് ആയി ഇൻസ്റ്റാൾ ചെയ്യാം. ഹോം സ്ക്രീനിൽ / ഡെസ്ക്ടോപ്പിൽ ഐക്കൺ വരും.', true);
-    }
+    $('m-install').style.display = standalone ? 'none' : 'block';
+    if (hintVisible || (!standalone && !dismissedRecently())) showInstallGuide();
   });
-  $('m-install').addEventListener('click', function () { menu.classList.remove('open'); doInstall(); });
-
-  window.addEventListener('appinstalled', function () {
-    deferred = null; hint.classList.remove('show'); $('m-install').style.display = 'none';
+  $('m-install').addEventListener('click', function() {
+    menu.classList.remove('open');
+    showInstallGuide();
   });
-
-  // iPhone / iPad (Safari has no install prompt)
-  if (isIOS && !standalone) {
-    $('m-install').style.display = 'block';
-    $('m-install').addEventListener('click', function () {
-      menu.classList.remove('open');
-      showHint('iPhone-ൽ ഇൻസ്റ്റാൾ ചെയ്യാൻ Safari-യിൽ താഴെയുള്ള <b>Share</b> (&#11014;&#65039;) ബട്ടൺ അമർത്തി <b>"Add to Home Screen"</b> തിരഞ്ഞെടുക്കുക.', false);
-    });
-    if (!dismissedRecently()) {
-      setTimeout(function () {
-        showHint('<b>' + APP_NAME + '</b> ഇൻസ്റ്റാൾ ചെയ്യാൻ Safari-യിൽ <b>Share</b> (&#11014;&#65039;) ബട്ടൺ അമർത്തി <b>"Add to Home Screen"</b> തിരഞ്ഞെടുക്കുക.', false);
-      }, 3500);
-    }
+  window.addEventListener('appinstalled', function() {
+    standalone = true;
+    deferred = null;
+    installing = false;
+    if (autoTimer) clearTimeout(autoTimer);
+    hideHint();
+    $('m-install').style.display = 'none';
+  });
+  // A direct install link bypasses the old dismissal timer.
+  // The user still has to confirm installation; no silent installation.
+  if (!standalone && (installRequested || !dismissedRecently())) {
+    autoTimer = setTimeout(showInstallGuide, installRequested ? 350 : 3500);
   }
 
   /* ---- service worker ---- */

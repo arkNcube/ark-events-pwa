@@ -1,74 +1,68 @@
-/* ark events - Service Worker | v1.01.0 */
-const VERSION = '1.01.0';
-const CACHE = 'ark-events-' + VERSION;
+/* ARK Events PWA service worker | v1.02.0 */
+const CACHE = 'ark-events-pwa-shell-1.02.0';
+const LEGACY_CACHE = 'ark-events-1.01.0';
+const SCOPE = new URL(self.registration.scope);
 const SHELL = [
-  './',
-  './index.html',
-  './offline.html',
-  './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-192.png',
-  './icons/icon-maskable-512.png',
-  './icons/apple-touch-icon.png',
-  './icons/favicon-48.png'
+  './index.html', './offline.html', './manifest.webmanifest', './config.json',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-192.png',
+  './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/favicon-48.png'
 ];
-
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()));
 });
-
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => key !== CACHE && (key === LEGACY_CACHE || key.startsWith('ark-events-pwa-shell-')))
+    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
-
-self.addEventListener('message', (e) => {
-  if (e.data === 'SKIP_WAITING') self.skipWaiting();
+self.addEventListener('message', event => {
+  if (event.data === 'SKIP_WAITING') self.skipWaiting();
 });
-
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  if (req.method !== 'GET') return;
+self.addEventListener('fetch', event => {
+  const req = event.request;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // Google Sites content is never touched
-
-  // config.json: always try the network first so URL changes apply immediately
-  if (url.pathname.endsWith('/config.json')) {
-    e.respondWith(fetch(req).catch(() => caches.match(req)));
+  if (req.method !== 'GET' || url.origin !== SCOPE.origin || !url.pathname.startsWith(SCOPE.pathname)) return;
+  const config = new URL('config.json', SCOPE);
+  const shell = new URL('index.html', SCOPE);
+  const offline = new URL('offline.html', SCOPE);
+  if (url.pathname === config.pathname) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req, {cache:'no-store'});
+        if (!res.ok) throw new Error('Config unavailable');
+        await cache.put(config.href, res.clone()).catch(() => {});
+        return res;
+      } catch (e) {
+        return (await cache.match(config.href)) || new Response('{}', {status:503, headers:{'Content-Type':'application/json'}});
+      }
+    })());
     return;
   }
-
-  // Page navigations: network first, fall back to cached shell, then offline page
-  if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put('./index.html', copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then((r) => r || caches.match('./offline.html')))
-    );
+  if (req.mode === 'navigate' && (url.pathname === SCOPE.pathname || url.pathname === shell.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const res = await fetch(req);
+        if (!res.ok) throw new Error('Page unavailable');
+        await cache.put(shell.href, res.clone()).catch(() => {});
+        return res;
+      } catch (e) {
+        return (await cache.match(shell.href)) || (await cache.match(offline.href)) || new Response('Offline', {status:503});
+      }
+    })());
     return;
   }
-
-  // Static files: cache first, update in background
-  e.respondWith(
-    caches.match(req).then((cached) => {
-      const net = fetch(req)
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(req, copy));
-          }
-          return res;
-        })
-        .catch(() => cached);
-      return cached || net;
-    })
-  );
+  if (!SHELL.some(path => url.pathname === new URL(path, SCOPE).pathname)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const key = url.origin + url.pathname;
+    const cached = await cache.match(key);
+    if (cached) return cached;
+    try {
+      const res = await fetch(req);
+      if (res.ok) await cache.put(key, res.clone()).catch(() => {});
+      return res;
+    } catch (e) { return new Response('Offline', {status:503}); }
+  })());
 });
