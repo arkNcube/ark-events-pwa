@@ -1,6 +1,6 @@
 ARK EVENTS PWA  |  Version 1.01.0
 =================================
-Site: https://sites.google.com/view/ark-eventz/ark-events
+Site: https://script.google.com/macros/s/AKfycbwi0iLzXFq3q7aF1_qu42vnN0rZhA7nWypqX4_eL7HcF-FH5Cucb2zQ68GXg7RpyRmAqw/exec
 
 ഫയലുകൾ
   index.html            ആപ്പ് ഷെൽ (Google Site ഉള്ളിൽ തുറക്കും)
